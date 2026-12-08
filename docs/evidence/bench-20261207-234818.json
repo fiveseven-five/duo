@@ -1,0 +1,38 @@
+{
+ "when": "2026-12-07T23:48",
+ "results": [
+  {
+   "task": "bench_csv_stats",
+   "verdict": "accept",
+   "scores": {
+    "correctness": 5,
+    "completeness": 5,
+    "adherence": 4
+   },
+   "secs": 455.0,
+   "assert_ok": true
+  },
+  {
+   "task": "bench_text_pipeline",
+   "verdict": "accept",
+   "scores": {
+    "correctness": 5,
+    "completeness": 5,
+    "adherence": 4
+   },
+   "secs": 288.3,
+   "assert_ok": true
+  },
+  {
+   "task": "bench_json_edit",
+   "verdict": "accept",
+   "scores": {
+    "correctness": 5,
+    "completeness": 5,
+    "adherence": 4
+   },
+   "secs": 138.8,
+   "assert_ok": true
+  }
+ ]
+}

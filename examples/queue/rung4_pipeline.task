@@ -1,0 +1,7 @@
+# Rung 4: multi-step data pipeline with cross-file consistency
+goal: Build a mini pipeline in the sandbox: (1) create orders.csv with columns date,item,qty,total_usd and 6 realistic rows across 3 different dates; (2) write a script summarize.py that reads orders.csv and writes summary.json with keys: total_orders (int), total_revenue (number, 2dp), by_date (object mapping each distinct date to its revenue, 2dp each); (3) run it and verify summary.json parses.
+tag: coding
+rubric: summary.json parses as JSON; totals are arithmetically correct vs orders.csv; by_date has exactly 3 keys matching the distinct dates; code is clean and <40 lines.
+after: rung3_debug
+acceptance: [{"check": "summary.json parses and total_orders=6", "type": "output_contains", "value": "python3 -c \"import json; d=json.load(open('summary.json')); print(d['total_orders'])\"", "needle": "6"}, {"check": "by_date has 3 distinct dates", "type": "output_contains", "value": "python3 -c \"import json; d=json.load(open('summary.json')); print(len(d['by_date']))\"", "needle": "3"}, {"check": "summary.json exists", "type": "file_exists", "value": "summary.json"}]
+sandbox_files: []

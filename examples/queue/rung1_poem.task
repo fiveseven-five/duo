@@ -1,0 +1,7 @@
+# Rung 1: single-file text transform with mechanical verify
+goal: Create file poem.txt in the sandbox containing a 4-line poem about rain, where every line has at least 5 words. Then create proof.txt containing the output of: awk 'NF>=5' poem.txt | wc -l
+tag: coding
+rubric: poem.txt has exactly 4 lines each with 5+ words; proof.txt contains the number 4; minimal commands.
+after: shakedown_primes
+acceptance: [{"check": "proof.txt contains 4", "type": "output_contains", "value": "cat proof.txt", "needle": "4"}, {"check": "poem.txt has 4 lines", "type": "output_contains", "value": "wc -l < poem.txt", "needle": "4"}, {"check": "poem.txt exists", "type": "file_exists", "value": "poem.txt"}]
+sandbox_files: []

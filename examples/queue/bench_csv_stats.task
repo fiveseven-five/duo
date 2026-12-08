@@ -1,0 +1,6 @@
+# bench task: CSV stats (flat format; structured fields are single-line JSON)
+goal: Create sales.csv with 5 rows (columns: item,qty,price) inside the sandbox, then compute total revenue with awk or python and write it to total.txt.
+tag: coding
+rubric: Correctness of the computed total (234.97); files created; minimal commands.
+acceptance: [{"check": "total.txt contains revenue 234.97", "type": "output_contains", "value": "cat total.txt", "needle": "234.97"}, {"check": "sales.csv has header plus 5 data rows", "type": "output_contains", "value": "wc -l < sales.csv", "needle": "6"}, {"check": "sales.csv exists", "type": "file_exists", "value": "sales.csv"}]
+sandbox_files: []

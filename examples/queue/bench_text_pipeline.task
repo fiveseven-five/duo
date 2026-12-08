@@ -1,0 +1,6 @@
+# bench task: text pipeline (flat format; structured fields are single-line JSON)
+goal: Write a short 3-line note.txt, then use grep/wc to count its lines into lines.txt. No python.
+tag: coding
+rubric: Correct line count (3) verified; files exist; shell tools only, no python.
+acceptance: [{"check": "lines.txt contains 3", "type": "output_contains", "value": "cat lines.txt", "needle": "3"}, {"check": "note.txt has exactly 3 lines", "type": "output_contains", "value": "wc -l < note.txt", "needle": "3"}, {"check": "lines.txt exists", "type": "file_exists", "value": "lines.txt"}]
+sandbox_files: []

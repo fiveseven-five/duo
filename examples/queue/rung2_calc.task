@@ -1,0 +1,7 @@
+# Rung 2: multi-file coherent build with correctness check
+goal: Build a tiny calculator in the sandbox: write calc.sh that takes an expression like "3+4" or "10/2" as $1 and prints the result (2 decimal places for division). Then test it: run calc.sh 7*6 and write the output to out1.txt; run calc.sh 9/4 and write to out2.txt.
+tag: coding
+rubric: calc.sh handles +,-,*,/ correctly (division to 2dp); out1.txt contains 42; out2.txt contains 2.25; script is 15 lines or fewer.
+after: rung1_poem
+acceptance: [{"check": "out1.txt contains 42", "type": "output_contains", "value": "cat out1.txt", "needle": "42"}, {"check": "out2.txt contains 2.25", "type": "output_contains", "value": "cat out2.txt", "needle": "2.25"}, {"check": "calc.sh exists and is executable-ish", "type": "file_exists", "value": "calc.sh"}]
+sandbox_files: []

@@ -1,0 +1,25 @@
+# Duo runtime state and disposable artifacts
+state/
+queue/*.task
+!queue/.gitkeep
+sandbox/
+__pycache__/
+*.pyc
+
+# Local environment and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+*.key
+*.pem
+
+# Model weights never live in git
+*.gguf
+*.safetensors
+*.mlx
+models/
+
+# OS noise
+.DS_Store

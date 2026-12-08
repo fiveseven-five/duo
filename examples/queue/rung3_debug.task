@@ -1,0 +1,7 @@
+# Rung 3: debugging a broken artifact (repair task)
+goal: The sandbox contains buggy_stats.py which crashes when run. Debug and fix it so 'python3 buggy_stats.py' prints the correct mean of the numbers in data.txt (one per line), then write the computed mean to mean.txt.
+tag: coding
+rubric: buggy_stats.py runs without error; mean.txt contains the correct mean of data.txt values (12.5); the fix is minimal (no rewrite).
+after: rung2_calc
+acceptance: [{"check": "mean.txt contains 12.5", "type": "output_contains", "value": "cat mean.txt", "needle": "12.5"}, {"check": "buggy_stats.py exits 0", "type": "exit_zero", "value": "python3 buggy_stats.py"}, {"check": "mean.txt exists", "type": "file_exists", "value": "mean.txt"}]
+sandbox_files: [{"path": "data.txt", "content": "10\n20\n5\n10\n15\n"}, {"path": "buggy_stats.py", "content": "vals = [float(x) for x in open('data.txt').read().split(',')]\nprint('mean:', sum(vals)/len(vals))\nopen('mean.txt','w').write(str(sum(vals)/len(vals)))\n"}]

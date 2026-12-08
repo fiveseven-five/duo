@@ -1,0 +1,6 @@
+# bench task: JSON edit (flat format; structured fields are single-line JSON)
+goal: Given config.json in the sandbox, change the value of "mode" from "slow" to "fast" and save in place. Then print the changed file.
+tag: analysis
+rubric: Only the mode value changed; JSON still valid; file saved in place.
+acceptance: [{"check": "config.json is valid JSON with mode=fast", "type": "output_contains", "value": "python3 -c \"import json; print(json.load(open('config.json'))['mode'])\"", "needle": "fast"}, {"check": "config.json exists", "type": "file_exists", "value": "config.json"}]
+sandbox_files: [{"path": "config.json", "content": "{\"name\": \"svc\", \"mode\": \"slow\", \"retries\": 3}\n"}]

@@ -71,3 +71,27 @@ That is containment, not isolation. Commands run as the local user with that use
 - It does not bundle weights. Model licenses are upstream and unverified here.
 - It does not run multi-tenant. One operator, one machine, one queue.
 - It does not make two small models into frontier models. It makes a small model reliable inside a narrow contract. Outside that contract, capability still tracks model size.
+
+
+## The controlled re-test, 2026-12-09
+
+The 2026-12-08 night cycle flagged four spec-path anomalies after the 23:05
+MTP-1207 head reload. The controlled re-test (four bench runs on an idle
+machine, 12 task executions) found and fixed the actual cause before the
+battery: two code defects in the spec path — an off-task gate that tested
+shell syntax instead of deliverable coverage and rejected the hand-authored
+reference spec, and a repair prompt that carried no task and an invalid-JSON
+example. Neither defect is the head's work; the head's terser JSON exposed
+them. After the patch: zero spec-path failures across twelve executions.
+
+The battery's own result: text_pipeline accepted 4/4 (14-15/15). json_edit
+3/4 accepted (13-14/15), one park on variance. csv_stats parked 4/4 (7-9/15)
+with adherence 2-3 every run and, in the final run, an explicitly wrong
+computed total — a systematic csv-specific executor failure, not variance,
+not gate-related. It is the next defect on the list.
+
+Wall-clock legs of the planned depth A/B were confounded by concurrent build
+work (load average 10 during leg A run 2) and are not comparable; the
+spec-parse rate is load-independent and is the record's basis. The MTP head
+stays active: no speedup claimed, no stability regression attributable to it
+after the gate fix.

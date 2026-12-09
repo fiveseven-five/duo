@@ -148,6 +148,33 @@ Known weaknesses, stated plainly:
 
 Read: [`docs/LIMITS.md`](https://github.com/fiveseven-five/duo/blob/main/docs/LIMITS.md).
 
+
+### The wobble the gate caught (2026-12-08/09)
+
+The MTP-1207 head went in at 23:05. The night cycle then logged four spec-path
+anomalies. A controlled re-test was queued; on an idle machine, its own spec
+run failed the same way: the off-task gate fired on the deliverable, and the
+repair round returned output that could not be parsed.
+
+The diagnosis found two code defects, not a model problem. The off-task gate
+tested shell redirection syntax instead of deliverable coverage, and its
+threshold was sized for short goals: it rejected the hand-authored reference
+spec for its own re-test. The repair prompt carried no task, no failing spec,
+and a schema example that was itself invalid JSON. The 1207 head did not create
+either defect. It exposed them: the new head emits terser JSON, and terse specs
+fail a gate that rewards prose.
+
+The patch: the gate now tests mention, not redirection; the coverage threshold
+is capped; the repair prompt carries the task, the failed spec, the reasons, and
+one literal valid example; nothing parks — every failure recovers to the
+mechanical fallback. The gate caught the factory's own tooling failing. The
+factory diagnosed its own gate. The receipts stay clean because the failure and
+the fix are both in the record: `docs/LIMITS.md`, `state/spec-wobble-diagnosis.md`.
+
+The parse wobble itself stays head-correlated by observation (four anomalies
+post-reload, none before), stated as correlation: four runs is evidence, not
+proof, and no A/B was possible before the fix.
+
 ## 5. The identity
 
 The mark is Binary. One ellipse, two bodies, half a turn apart.

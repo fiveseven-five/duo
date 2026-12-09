@@ -110,6 +110,23 @@ sandbox_files:
       ...
 ```
 
+## duo-mcp — the factory over MCP
+
+`duo_mcp.py` exposes the loop to any MCP client. Four tools:
+
+- `duo_status` — factory status: queue state, gate health, last bench + calibration.
+- `duo_submit_task` — submit a task. Validated behind ALL gates; remote submissions cap at **medium** risk; `high` parks at `awaiting_approval` for the operator.
+- `duo_watch_task` — a task's full lifecycle from the ledger: spec, execute turns, verify, review, verdict.
+- `duo_report` — the full factory report (per-task verdicts, timings).
+
+Register in an MCP client:
+
+```json
+{"mcpServers": {"duo": {"command": "python3", "args": ["/path/to/teamloop/duo_mcp.py"]}}}
+```
+
+Safety invariants: the loop's existing gates ARE the boundary; the lockf single-instance lock is respected for GPU-heavy operations; nothing exposes run_task internals, sandbox paths, or approve-file writing.
+
 ## Layout
 
 ```

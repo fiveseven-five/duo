@@ -7,19 +7,27 @@ The repo is prepared. The flip is the operator's call.
 ```bash
 ./scripts/preflight.sh     # paths, credentials, env files, large files, gate fuzzer
 ./run.sh test              # 800 gate-fuzz cases, no models needed
-git log --oneline          # one curated initial commit
+git log --oneline          # review every commit that will be public
+git status --ignored       # confirm state/, queue/, sandbox/ stay out
 ```
 
-There is no CI and none is required. `./run.sh test` is the gate: deterministic, offline, zero dependencies.
+All four must be green. `./run.sh test` is the gate: deterministic, offline, zero dependencies. There is no CI and none is required.
 
-Optional, needs both engines:
+The branch `public-readiness` carries the tree tidy, the licence check, and this checklist. Merge it to `main` before flipping:
 
 ```bash
-./run.sh gates
-./run.sh cycle
-./run.sh bench
-./run.sh calibrate
+git switch main
+git merge --ff-only public-readiness
+git push origin main
 ```
+
+History is three commits after the merge. Two are the original curated commits, one is the public-readiness pass. Nothing in history needs rewriting; the secrets scan covers every commit, not just the tip.
+
+## Gates that are not code
+
+- Operator approval of `docs/DUO-REPORT.md`.
+- The MTP controlled re-test result. If it contradicts the 18 to 32 point acceptance gain in `docs/LIMITS.md`, that section and the report change before the flip.
+- A clean clone plus `./run.sh test` on the merged tree.
 
 ## Flip
 
@@ -37,4 +45,13 @@ gh repo edit fiveseven-five/duo --description "Two local models, one gated facto
 
 ## If something is wrong
 
-The repo is private until the flip. Fix, force-push the single commit, re-run preflight. There is no history to rewrite beyond that one commit.
+The window between merge and flip is the last clean point. If a problem appears after the flip, fix forward with a normal commit. Do not force-push a public branch to hide a mistake; a corrected commit with an honest message is cheaper than a rewritten history someone may have cloned.
+
+## Optional, needs both engines
+
+```bash
+./run.sh gates
+./run.sh cycle
+./run.sh bench
+./run.sh calibrate
+```

@@ -1,0 +1,30 @@
+{
+ "palette": "orbit",
+ "locked": "2026-12-08",
+ "grounds": {
+  "space": "#0B0C10",
+  "panel": "#15161C",
+  "raised": "#1B1D24"
+ },
+ "ink": {
+  "primary": "#E8E6E1",
+  "muted": "#8B8992",
+  "faint": "#55545C"
+ },
+ "accents": {
+  "amber": {
+   "hex": "#E5A44C",
+   "role": "the heavy body \u2014 orchestrator, primary verdict, the near station",
+   "ratio_on_space": 9.07
+  },
+  "echo": {
+   "hex": "#8FB8D8",
+   "role": "the far body \u2014 executor, secondary station, distant signals",
+   "ratio_on_space": 9.32
+  }
+ },
+ "area_law": "accents rationed 3-15% of surface; identity not decoration; never body text on paper-inverse surfaces below large scale",
+ "family": "chhk keeps Spark (sand/loam/clay/moss/#D8FF00) \u2014 cool/warm split: duo never uses lime, chhk never uses amber or echo",
+ "verdict_stamp": "portable: amber stamps on space (ACCEPT/GREEN/HIT) per the receipt jurisdiction \u2014 one stamp per document",
+ "provenance": "derived from the Binary mark itself: the two accents are the two bodies"
+}

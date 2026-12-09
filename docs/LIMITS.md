@@ -2,13 +2,31 @@
 
 Numbers without their failure modes are marketing. This file lists what broke, what is unproven, and what Duo does not do.
 
-## The MTP head revert
+## The MTP head, benched on 2026-12-08
 
-The orchestrator is a Qwen4-35B-A3B quant with a multi-token-prediction head. The weights pulled on 2026-12-04 predate the upstream head fix of 2026-12-07 (`e45bb952`, "Update MTP weights (1207)").
+The orchestrator is a Qwen4-35B-A3B quant with a multi-token-prediction head. The weights pulled on 2026-12-04 predate the upstream head fix of 2026-12-07 (`e45bb952`, "Update MTP weights (1207)"). Earlier experiments with speculative depth above 1 regressed and were reverted. That verdict was suspect: the old head was broken.
 
-Earlier experiments with speculative depth above 1 regressed and were reverted. That verdict is now suspect. The old head was broken, so the measurement may have indicted the weights rather than the depth setting.
+Two heads were measured on the same three prompts, temperature 0, 700, 700 and 398 completion tokens. The old-head leg is two runs per prompt, the 1207-head leg is three. Medians (raw per-request records, including the MTP depth histogram and cycle timing: [`evidence/mtp-head-20261208.jsonl`](evidence/mtp-head-20261208.jsonl)):
 
-A corrected head is staged: a separate 0.51 GB `model-mtp-1207.safetensors` with the index repointed. The trunk is byte-identical. Depth-1 versus depth-2 has not been re-benched. Until it is, this repo claims no MTP speedup, and the default stays conservative.
+| Prompt | depth-2 accept, old | depth-2 accept, 1207 | tokens per cycle, old | tokens per cycle, 1207 |
+|---|---|---|---|---|
+| code (700 tok) | 66.6% | 84.8% | 2.36 | 2.70 (+14%) |
+| prose (700 tok) | 41.1% | 73.1% | 1.81 | 1.69 (-7%) |
+| json (398 tok) | 67.5% | 91.2% | 2.62 | 2.87 (+10%) |
+
+Overall draft acceptance rose from 74.9, 56.6 and 78.4 percent to 84.9, 60.7 and 92.2 percent. The MTP pass fell from 7.5-8.7 percent of cycle time to 3.1-3.6 percent, because fewer drafts are wasted.
+
+So the head fix is real at the draft layer. It lifts the second chained token by 18 to 32 points: code 66.6 to 84.8, json 67.5 to 91.2, prose 41.1 to 73.1. It does not lift tokens per cycle on prose, where the model's own uncertainty dominates.
+
+Three corrections to the earlier text, all measured:
+
+1. The staged head sat in the pull directory (`~/models/...`), not in the directory oMLX serves (`~/.omlx/models/bulletshimeji/...`). The two are separate copies, not hardlinks. Repointing the index in the pull copy changed nothing oMLX would load. The swap has to copy `model-mtp-1207.safetensors` into the served directory and repoint that index. That is now done, with the old index kept at `model.safetensors.index.json.prebench-bak`.
+2. `mtp_fixed_depth` in `~/.omlx/model_settings.json` does not take effect on a live server. The server holds per-model settings in memory from process start. A model reload re-reads the weights and the index, not the settings file. Depth cannot be A/B'd by editing the file and calling `/v1/models/<id>/unload` then `/load`.
+3. The running default is not depth 1. It is the adaptive controller with a ceiling of 3, and it reaches depths 2 and 3 on its own. Every number above is the adaptive controller's behavior, not a fixed-depth setting.
+
+What this repo claims: the 1207 head raises speculative acceptance at depth 2 by 18 to 32 points on identical prompts, and raises tokens per verify cycle by 10 to 14 percent on code and JSON output. What it does not claim: any end-to-end wall-clock speedup. The old-head leg ran while another build wave held the machine at load average 12 to 15, so its 5 to 21 tokens per second cannot be compared with the 30 to 54 measured after that wave ended. The bench battery itself was aborted in that window, see the bench note below.
+
+Next step for a depth claim: stop the server, set `mtp_fixed_depth` to 1, start it, and repeat the same three prompts, then repeat at 2. The setting is read at model load, so a server restart is the only way to exercise it. Use the app, or `~/.omlx/bin/omlx stop` and `start`, which drive the server over `~/.omlx/control.sock`. Killing the server process and relaunching `python -m omlx.server` by hand does not work: the app's bundled interpreter needs its own environment, and the import fails. Note the engine's own warning: at depth 2 and above, verify forwards route through the verify-shape qmm kernels, whose numerics can differ from the unrouted path at bf16 tail-ULP level.
 
 ## Worker-A 3a: the consolidation that did not land
 

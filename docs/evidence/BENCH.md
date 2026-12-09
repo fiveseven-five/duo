@@ -28,6 +28,10 @@ Previous run, 2026-12-06:
 
 Scores improved by two points. Wall clock grew 2.30x.
 
+## Discarded runs
+
+2026-12-08, 22:13: a run started while another build wave held the machine and was abandoned during task two's revise round. Load average was 12 to 15. `bench_csv_stats` took 726.1 s against 455.0 s the day before, and `bench_text_pipeline` was scored 11 of 15 where the eight-run range is 13 to 15. That is contention, not a regression. No snapshot was written and no row was added to `bench-history.csv`. The MTP head measurement taken in that window is in [LIMITS.md](../LIMITS.md).
+
 ## Wall clock is not a quality metric here
 
 | Task | Prior | Latest | Ratio | Fastest run | Slowest run | Spread |

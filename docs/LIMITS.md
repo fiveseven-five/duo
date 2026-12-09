@@ -52,7 +52,7 @@ The ladder is also incomplete. L3 (real radio) and L4 (field weekend) have not r
 
 ## What the calibration numbers mean
 
-The judge calibration battery has five gold artifacts. Five of five agreement and a mean spread of 0.4 is a useful smoke test. It is not a statistical guarantee. One judge instance, one rubric family, one afternoon.
+The judge calibration battery has five gold artifacts. Five of five agreement and a mean spread of 0.0 (the run before it: 0.4) is a useful smoke test. It is not a statistical guarantee. One judge instance, one rubric family, one afternoon.
 
 The headline self-prediction result, Duo mean error 1.85 against Opus raw mean error 11.0, comes from two scored concepts in one round. It is a first reading, not a constant. The comparison also has an honest wrinkle: Opus's normalized prediction on the leader was 0.25 off, better than anything else in the table. Raw prediction error and normalized prediction error are different instruments. Do not quote 1.85 versus 11 as a general capability gap.
 

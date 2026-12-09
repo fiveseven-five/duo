@@ -50,7 +50,7 @@ The ladder below tested artifacts Duo built. It tested CHHK, a signed mesh-messa
 | L2 LAN battle | 12-node mesh, per-link UDP chaos, 2 relay kills, partition and heal, 100 signed envelopes, 60,000 B voice mail, one MCP agent | 13 of 13 battle checks green |
 | L5 red team | Fresh adversarial pass against the public claims | 8 exploitable findings closed. 169 tests green, 34 new attack cases |
 | Bench | 8 regression runs over 3 fixed tasks | 24 of 24 task runs accepted. 24 of 24 mechanical asserts held |
-| Judge calibration | Gold artifacts with known verdicts, graded blind | 5 of 5 agreement. Mean axis spread 0.4 |
+| Judge calibration | Gold artifacts with known verdicts, graded blind | 5 of 5 agreement. Mean axis spread 0.0, best on record (0.4 on the run before) |
 | Self-prediction | Teams predict their own formal scores before scoring | Duo mean error 1.85 points. Opus raw mean error 11.0 |
 
 Details and the underlying reports:
@@ -60,6 +60,7 @@ Details and the underlying reports:
 - [`docs/evidence/BENCH.md`](docs/evidence/BENCH.md): the bench line, wall-clock variance, history CSV
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the contract in full
 - [`docs/LIMITS.md`](docs/LIMITS.md): what broke, what is unproven, what this does not do
+- [`docs/DUO-REPORT.md`](docs/DUO-REPORT.md): the whole story with every number and its file
 
 ## Quickstart
 
@@ -76,8 +77,9 @@ cd duo
 To run a real cycle, start the engines first.
 
 ```bash
-# orchestrator on :8000
-omlx serve Qwen4-35B-A3B-Uncensored-oQ4e-mtp --port 8000
+# orchestrator on :8000. oMLX serves every model directory under ~/.omlx/models;
+# the harness picks one per request with DUO_ORCH_MODEL.
+omlx serve --port 8000
 
 # executor on :9931
 llama-server -m ~/models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf \

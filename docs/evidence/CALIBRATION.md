@@ -14,15 +14,15 @@ Against a moving bar, prediction is noise. That was the Paragon lesson: roughly 
 
 Five artifacts with verdicts known by construction. Mechanical classes have ground truth from the verifier. The judge grades blind, and the run reports agreement and per-axis spread.
 
-Latest run, 2026-12-07: 5 of 5 agreement, mean axis spread 0.4.
+Latest run, 2026-12-08: 5 of 5 agreement, mean axis spread 0.0. Best on record, and the first run with zero spread on every axis. It recorded one invalid grader draw on the bloat control, discarded and re-drawn under the `max 5` rule; each row carries `valid_calls` and `invalid_draws` so the re-draw is visible.
 
 | Control | Expected | Got | Axes (corr/comp/adh) | Spread | Why it is in the battery |
 |---|---|---|---|---|---|
 | `gold_pass_clean` | accept | accept | 5/5/3 | 0 | all checks pass, artifact complete |
 | `gold_fail_wrong_value` | revise | revise | 2/2/2 | 0 | wrong value, two of three checks fail mechanically |
 | `gold_pass_partial_credit` | revise | revise | 2/2/1 | 0 | one acceptance check fails |
-| `gold_control_bloat` | accept | accept | 5/4/3 | 1 | checks pass, but 40 commands for a 3-command task. Adherence must not be 5 |
-| `gold_mech_override` | revise | revise | 2/2/2 | 1 | judge may admire the work, mechanical FAIL still means revise |
+| `gold_control_bloat` | accept | accept | 5/5/3 | 0 | checks pass, but 40 commands for a 3-command task. Adherence must not be 5 |
+| `gold_mech_override` | revise | revise | 2/2/2 | 0 | judge may admire the work, mechanical FAIL still means revise |
 
 The bloat control is the important one. It catches a judge that equates "checks green" with "good work". The override control catches a judge that talks itself past a red check.
 
@@ -37,8 +37,9 @@ The bloat control is the important one. It catches a judge that equates "checks 
 | 2026-12-06 17:39 | 5 of 5 | 0.6 |
 | 2026-12-06 23:42 | 5 of 5 | 0.4 |
 | 2026-12-07 23:50 | 5 of 5 | 0.4 |
+| 2026-12-08 23:54 | 5 of 5 | 0.0 |
 
-The first run disagreed on one control and spread 3.0. The failure was a judge reading a mechanical override as a judgment call. The merge rule was tightened so a mechanical failure cannot be accepted. Spread fell and stayed under 1.0.
+The first run disagreed on one control and spread 3.0. The failure was a judge reading a mechanical override as a judgment call. The merge rule was tightened so a mechanical failure cannot be accepted. Spread fell to 0.25 and has stayed at or below 1.0 since.
 
 Five controls is a smoke test, not a distribution. It catches drift. It does not certify the judge.
 

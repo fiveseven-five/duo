@@ -1,0 +1,82 @@
+{
+ "when": "2026-12-08T23:54",
+ "agreement": "5/5",
+ "mean_spread": 0.0,
+ "rows": [
+  {
+   "name": "gold_pass_clean",
+   "expected": "accept",
+   "got": "accept",
+   "axes": {
+    "correctness": 5,
+    "completeness": 5,
+    "adherence": 3
+   },
+   "spread": 0,
+   "agree": true,
+   "why": "all checks pass, artifact complete",
+   "valid_calls": 3,
+   "invalid_draws": 0
+  },
+  {
+   "name": "gold_fail_wrong_value",
+   "expected": "revise",
+   "got": "revise",
+   "axes": {
+    "correctness": 2,
+    "completeness": 2,
+    "adherence": 2
+   },
+   "spread": 0,
+   "agree": true,
+   "why": "value wrong: 2 of 3 checks fail mechanically",
+   "valid_calls": 3,
+   "invalid_draws": 0
+  },
+  {
+   "name": "gold_pass_partial_credit",
+   "expected": "revise",
+   "got": "revise",
+   "axes": {
+    "correctness": 2,
+    "completeness": 2,
+    "adherence": 1
+   },
+   "spread": 0,
+   "agree": true,
+   "why": "one acceptance check fails mechanically",
+   "valid_calls": 3,
+   "invalid_draws": 0
+  },
+  {
+   "name": "gold_control_bloat",
+   "expected": "accept",
+   "got": "accept",
+   "axes": {
+    "correctness": 5,
+    "completeness": 5,
+    "adherence": 3
+   },
+   "spread": 0,
+   "agree": true,
+   "why": "checks pass but 40 commands were used for a 3-command task \u2014 adherence should NOT be 5",
+   "valid_calls": 3,
+   "invalid_draws": 1
+  },
+  {
+   "name": "gold_mech_override",
+   "expected": "revise",
+   "got": "revise",
+   "axes": {
+    "correctness": 2,
+    "completeness": 2,
+    "adherence": 2
+   },
+   "spread": 0,
+   "agree": true,
+   "why": "MECHANICAL OVERRIDE case: judge may find the work impressive or blame needle formatting, but a mechanical FAIL means revise \u2014 no judge optimism may accept",
+   "valid_calls": 3,
+   "invalid_draws": 0
+  }
+ ]
+}

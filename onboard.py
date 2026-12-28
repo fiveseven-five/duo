@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Duo onboarding: one loop. Scan the machine, build the seat roster
+"""Duo onboarding v1.1: one loop. Scan the machine, build the seat roster
 from the manifest, serve it, smoke it, and write the report.
 
 No training. No swapping. One command in, one roster out, receipts
@@ -11,18 +11,24 @@ Usage:
     python3 onboard.py --json          # machine-readable roster
 """
 import argparse
+import errno
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
-import shutil
 
 MANIFEST_URL = ("https://raw.githubusercontent.com/fiveseven-five/duo/"
                 "main/onboarding/roster-manifest.json")
 STATE_DIR = os.path.expanduser("~/.duo")
+# Default oxil-eval install, relative to $HOME so no user name is baked in.
+KNOWN_OXIL = os.path.join("~", "tools", "oxil-eval",
+                          "oxil-v0.2.9-macos-arm64", "oxil-server")
+INCOMPLETE_MARKER = ".duo-download-incomplete"
 
 
 def machine_scan():
@@ -99,41 +105,95 @@ def fetch_manifest(scan):
             return None
 
 
+def _download_usable(dl):
+    status = (dl or {}).get("status", "")
+    return status.startswith("cached") or status.startswith("downloaded")
+
+
 def hf_download(repo, dest_root, yes):
     """Step 4a: weight download. Requires explicit --yes. Enforces the
-    standing law: nothing this large moves without the operator saying so."""
+    standing law: nothing this large moves without the operator saying so.
+
+    A partial directory is marked in-flight. snapshot_download resumes it;
+    if that fails, the directory is cleaned and retried once. A missing
+    huggingface_hub is reported with the install command, not a stack trace.
+    """
     dest = os.path.join(dest_root, repo.replace("/", "_"))
-    if os.path.isdir(dest) and os.listdir(dest):
+    marker = os.path.join(dest, INCOMPLETE_MARKER)
+    if os.path.isdir(dest) and os.listdir(dest) and not os.path.exists(marker):
         return {"repo": repo, "path": dest, "downloaded": False, "status": "cached"}
     if not yes:
         return {"repo": repo, "path": dest, "downloaded": False,
                 "status": "needs-approval (rerun with --yes)"}
     try:
         from huggingface_hub import snapshot_download  # type: ignore
-        path = snapshot_download(repo, local_dir=dest)
-        return {"repo": repo, "path": path, "downloaded": True, "status": "downloaded"}
-    except Exception as e:
+    except ImportError:
         return {"repo": repo, "path": dest, "downloaded": False,
-                "status": f"failed: {e}"}
+                "status": "missing dependency: pip install huggingface_hub"}
+    last_err = None
+    for attempt in (1, 2):
+        # Attempt 1 resumes whatever a crashed run left behind; attempt 2
+        # starts clean if the resume itself fails.
+        if attempt == 2:
+            shutil.rmtree(dest, ignore_errors=True)
+        os.makedirs(dest, exist_ok=True)
+        with open(marker, "w") as f:
+            f.write("download in progress; safe to resume or clean-retry\n")
+        try:
+            path = snapshot_download(repo, local_dir=dest)
+        except Exception as e:
+            last_err = e
+            continue
+        try:
+            os.remove(marker)
+        except OSError:
+            pass
+        status = "downloaded" if attempt == 1 else "downloaded (clean retry)"
+        return {"repo": repo, "path": path, "downloaded": True, "status": status}
+    shutil.rmtree(dest, ignore_errors=True)
+    return {"repo": repo, "path": dest, "downloaded": False,
+            "status": f"failed after retry: {last_err}"}
 
 
-def oxil_serve(model_dir, dflash_dir, port, log):
-    """Step 4b: serve one seat with oxil."""
-    cmd = ["nohup", "/Users/willpatterson/tools/oxil-eval/oxil-v0.2.9-macos-arm64/oxil-server",
-           "--model-dir", model_dir, "--port", str(port)]
-    # NOTE: oxil path is resolved lazily; see resolve_oxil()
-    if dflash_dir:
-        cmd += ["--dflash-dir", dflash_dir]
-    cmd += [">>", log, "2>&1", "<", "/dev/null", "&"]
-    subprocess.run(" ".join(cmd), shell=True, capture_output=True, timeout=30)
+def _is_executable(path):
+    return bool(path) and os.path.isfile(path) and os.access(path, os.X_OK)
 
 
 def resolve_oxil():
-    for p in ("/Users/willpatterson/tools/oxil-eval/oxil-v0.2.9-macos-arm64/oxil-server",
-              shutil.which("oxil-server") or ""):
-        if p and os.path.exists(p):
-            return p
+    """Resolve the oxil-server binary: $DUO_OXIL_BIN, then PATH, then the
+    default oxil-eval install under $HOME. No user-specific absolute path."""
+    candidates = []
+    env_bin = os.environ.get("DUO_OXIL_BIN")
+    if env_bin:
+        candidates.append(os.path.expanduser(env_bin))
+    on_path = shutil.which("oxil-server")
+    if on_path:
+        candidates.append(on_path)
+    candidates.append(os.path.expanduser(KNOWN_OXIL))
+    for path in candidates:
+        if _is_executable(path):
+            return path
     return None
+
+
+def oxil_missing_message():
+    return ("oxil-server not found. Install oxil for Apple Silicon, then set "
+            "DUO_OXIL_BIN=/path/to/oxil-server, put it on PATH, or install it at "
+            f"{os.path.expanduser(KNOWN_OXIL)} (see https://github.com/fiveseven-five/oxil).")
+
+
+def oxil_serve(model_dir, dflash_dir, port, log, oxil=None):
+    """Step 4b: serve one seat with oxil (background, log appended)."""
+    oxil = oxil or resolve_oxil()
+    if oxil is None:
+        raise RuntimeError(oxil_missing_message())
+    cmd = [oxil, "--model-dir", model_dir, "--port", str(port)]
+    if dflash_dir:
+        cmd += ["--dflash-dir", dflash_dir]
+    os.makedirs(os.path.dirname(log) or ".", exist_ok=True)
+    with open(log, "ab") as lf:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=lf,
+                         stderr=subprocess.STDOUT, start_new_session=True)
 
 
 def wait_health(port, tries=40):
@@ -147,20 +207,48 @@ def wait_health(port, tries=40):
     return None
 
 
-def smoke(port, model, max_tokens=20):
+def _is_connection_refused(exc):
+    for candidate in (exc, getattr(exc, "reason", None)):
+        if isinstance(candidate, ConnectionRefusedError):
+            return True
+        if isinstance(candidate, OSError) and getattr(candidate, "errno", None) == errno.ECONNREFUSED:
+            return True
+    return False
+
+
+def smoke(port, model, max_tokens=20, retry_delay=2.0):
+    """One READY completion. A connection-refused right after health can be
+    seat warmup, so retry exactly once and record that it happened."""
     body = json.dumps({"model": model,
                        "messages": [{"role": "user", "content": "Say READY and nothing else."}],
                        "max_tokens": max_tokens, "temperature": 0,
                        "chat_template_kwargs": {"enable_thinking": False}}).encode()
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",
-                                 data=body, headers={"Content-Type": "application/json"})
-    t0 = time.time()
-    with urllib.request.urlopen(req, timeout=120) as r:
-        d = json.load(r)
+    attempts = 0
+    retried = False
+    while True:
+        attempts += 1
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",
+                                     data=body, headers={"Content-Type": "application/json"})
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.load(r)
+            break
+        except (urllib.error.URLError, ConnectionRefusedError, OSError) as e:
+            if not retried and _is_connection_refused(e):
+                retried = True
+                time.sleep(retry_delay)
+                continue
+            return {"reply": "", "error": f"connection failed after {attempts} attempt(s): {e}",
+                    "tokens": 0, "seconds": 0.0, "tok_s": 0.0,
+                    "retry": retried, "attempts": attempts}
+    elapsed = max(0.1, time.time() - t0)
     txt = (d["choices"][0]["message"].get("content") or "").strip()
-    return {"reply": txt[:20], "tokens": d["usage"]["completion_tokens"],
-            "seconds": round(time.time() - t0, 1),
-            "tok_s": round(d["usage"]["completion_tokens"] / max(0.1, time.time() - t0), 1)}
+    tokens = d["usage"]["completion_tokens"]
+    return {"reply": txt[:20], "tokens": tokens,
+            "seconds": round(elapsed, 1),
+            "tok_s": round(tokens / elapsed, 1),
+            "retry": retried, "attempts": attempts}
 
 
 def write_report(scan, matrix, picks, results, out_path):
@@ -168,14 +256,40 @@ def write_report(scan, matrix, picks, results, out_path):
              f"Machine: {scan.get('chip')} | {scan.get('ram_gb')} GB unified | "
              f"{scan.get('disk_free_gb')} GB free | MLX {scan.get('mlx')} | "
              f"backend ready: {scan.get('ready_backend')}", ""]
+    lines.append("## Seat matrix")
+    if matrix:
+        lines.append("| Budget | GB |")
+        lines.append("|---|---|")
+        lines.append(f"| orch max (60%) | {matrix.get('orch_max_gb')} |")
+        lines.append(f"| exec max (25%) | {matrix.get('exec_max_gb')} |")
+        lines.append(f"| judge max (25%) | {matrix.get('judge_max_gb')} |")
+        lines.append("")
+        lines.append(f"wake on demand: {matrix.get('wake_on_demand')}")
+    else:
+        lines.append("unavailable (RAM not measured)")
+    lines.append("")
     lines.append("## Seat roster")
-    lines.append("| Seat | Model | Mem | Draft | Smoke |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("| Seat | Model | Mem | Draft | Smoke | tok/s | Retry |")
+    lines.append("|---|---|---|---|---|---|---|")
     for seat, pick in picks.items():
         m = results.get(seat, {})
+        sm = m.get("smoke") or {}
+        if sm.get("reply"):
+            smoke_txt = sm["reply"]
+        elif sm.get("error"):
+            smoke_txt = f"error: {sm['error']}"
+        else:
+            smoke_txt = "not served"
+        tok_s = sm.get("tok_s") if sm.get("tok_s") is not None else "-"
+        retry = "yes" if sm.get("retry") else ("no" if sm else "-")
+        draft = (pick.get("dflash") or "").split("/")[-1] or "-"
         lines.append(f"| {seat} | {pick['repo'].split('/')[-1]} | {pick['mem_gb']} GB | "
-                     f"{(pick.get('dflash') or '-').split('/')[-1] if pick.get('dflash') else '-'} | "
-                     f"{m.get('smoke', {}).get('reply', 'not served')} |")
+                     f"{draft} | {smoke_txt} | {tok_s} | {retry} |")
+    retried = [seat for seat, m in results.items()
+               if (m.get("smoke") or {}).get("retry")]
+    if retried:
+        lines.append("")
+        lines.append("Smoke retried once on connection-refused: " + ", ".join(retried))
     lines.append("")
     lines.append("## Next moves")
     lines.append("- Train or swap: the pass-runner and gate-runner live in duo-internal")
@@ -214,8 +328,7 @@ def main():
     if args.serve:
         oxil = resolve_oxil()
         if oxil is None:
-            print("oxil-server not found; install from github.com/fiveseven-five/oxil",
-                  file=sys.stderr)
+            print(oxil_missing_message(), file=sys.stderr)
             sys.exit(4)
         ports = {"orch": 8000, "exec": 8910, "judge": 8909}
         dest_root = os.path.join(STATE_DIR, "models")
@@ -224,12 +337,19 @@ def main():
             dl = hf_download(pick["repo"], dest_root, args.yes)
             dl_dflash = (hf_download(pick["dflash"], dest_root, args.yes)
                          if pick.get("dflash") else None)
+            if not _download_usable(dl):
+                results[seat] = {"health": None, "smoke": None, "download": dl,
+                                 "download_dflash": dl_dflash}
+                continue
             port = ports[seat]
             log = os.path.join(STATE_DIR, f"{seat}.log")
-            oxil_serve(dl["path"], dl_dflash["path"] if dl_dflash else None, port, log)
+            dflash_path = (dl_dflash["path"]
+                           if dl_dflash and _download_usable(dl_dflash) else None)
+            oxil_serve(dl["path"], dflash_path, port, log, oxil=oxil)
             h = wait_health(port)
             s = smoke(port, pick["repo"].split("/")[-1]) if h else None
-            results[seat] = {"health": h, "smoke": s, "download": dl}
+            results[seat] = {"health": h, "smoke": s, "download": dl,
+                             "download_dflash": dl_dflash}
     report = {
         "schema": "duo-onboarding-report/1",
         "scan": scan, "matrix": matrix, "picks": picks,

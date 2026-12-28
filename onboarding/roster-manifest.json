@@ -1,0 +1,43 @@
+{
+ "schema": "duo-roster-manifest/1",
+ "generated": "2026-12-28",
+ "note": "curated for oxil v0.2.9 on Apple Silicon MLX-4bit; dated because HF moves",
+ "seats": {
+  "orch": [
+   {
+    "rank": 1,
+    "repo": "fiveseven-five/Muse-Glimmer-1.5-30B-orch-sft-merged-v2",
+    "mem_gb": 15,
+    "dflash": "fiveseven-five/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit",
+    "note": "the proven orch (the SFT-pass-1-class contract)"
+   },
+   {
+    "rank": 2,
+    "repo": "fiveseven-five/Muse-Glimmer-1.5-30B-MLX-4bit",
+    "mem_gb": 22,
+    "dflash": "fiveseven-five/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit",
+    "note": "the clean base = the no-SFT = the bigger-mem"
+   }
+  ],
+  "exec": [
+   {
+    "rank": 1,
+    "repo": "fiveseven-five/Qwen3-8B-4bit",
+    "mem_gb": 5,
+    "dflash": "fiveseven-five/arbora-qwen3-8b-dflash2-drafter",
+    "note": "the fair-run-winner + the arbora = the 52 tok/s"
+   }
+  ],
+  "judge": [
+   {
+    "rank": 1,
+    "repo": "fiveseven-five/Qwen4-35B-A3B-judge-t22c",
+    "mem_gb": 10,
+    "dflash": null,
+    "note": "the 18/18-verdict-agreement judge"
+   }
+  ]
+ },
+ "min_ram_gb": 48,
+ "min_disk_gb": 60
+}

@@ -23,3 +23,18 @@ The story so far, in receipts:
 - **Speculative drafting for free**: Apache-2.0 DFlash2 drafters dropped into oxil's loader with zero patches; the exec seat went 47.5 -> 52.3 tok/s sustained.
 
 Model weights are not in this repo. Point the harness at any OpenAI-compatible endpoint.
+
+## Try it (one loop, no tribal knowledge)
+
+```bash
+git clone https://github.com/fiveseven-five/duo.git
+cd duo
+python3 onboard.py          # scan your machine, print your roster
+python3 onboard.py --serve --yes   # download weights, serve all three seats, smoke them
+```
+
+`onboard.py` measures your machine, applies the seat budget (orch at most 60%
+of unified memory, exec and judge 25% each, wake-on-demand), picks the
+best-performing oxil-compatible models from a dated curated manifest, serves
+them, and writes `~/.duo/onboarding-report.md` with receipts. Training and
+seat-swapping live in the internal harness; this tool gets you into the flow.

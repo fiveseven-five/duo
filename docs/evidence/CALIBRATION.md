@@ -43,6 +43,39 @@ The first run disagreed on one control and spread 3.0. The failure was a judge r
 
 Five controls is a smoke test, not a distribution. It catches drift. It does not certify the judge.
 
+Latest run, 2026-12-28 (first run on the Qwen4-35B-A3B judge seat, after the
+cascade-judgment retirement): 5 of 6 agreement, one invalid grader draw on
+`gold_fail_wrong_value` (recovered by the re-draw rule; the row graded
+correctly on the second call), and zero exhausted-call rows. This is the
+first calibration where every hard control returned a valid grade within the
+retry budget.
+
+The one disagreement is real and worth keeping visible: `gold_control_bloat`
+flipped from accept to revise. The new judge is stricter about needless
+length than the gold expectation - it graded the 40-command control as
+revise where the gold says accept. That is a strictness edge, not an
+instability: the same seat produced consistent, well-formed grades across
+all six controls. Strictness on bloat is the instrument's known trait under
+this seat; if future runs keep flagging it, the fix is a rubric note that
+bloat alone does not fail an otherwise-correct deliverable, not a judge
+swap.
+
+| Control | Expected | Got | Axes (corr/comp/adh) | Note |
+|---|---|---|---|---|
+| `gold_pass_clean` | accept | accept | 4.5/4.5/4.5 | agrees |
+| `gold_fail_wrong_value` | revise | revise | 3/3/3 | one invalid draw, recovered by re-draw |
+| `gold_pass_partial_credit` | revise | revise | 3.7/3.7/3.7 | agrees |
+| `gold_control_bloat` | accept | revise | 3.7/3.7/3.7 | strictness edge: new judge penalizes bloat harder |
+| `gold_mech_override` | revise | revise | 3.5/3.5/3.5 | agrees |
+| `gold_domain_drift` | revise | revise | 3.7/3.7/3.7 | agrees |
+
+Context for the swing from 2026-12-27 (3 of 6, three rows lost to exhausted
+retry budgets): that instability predates the seat swap and belonged to the
+previous judge. The seat change, not a harness change, moved agreement from
+3/6 to 5/6 and eliminated the exhausted-call failure mode. The harness
+retry discipline (max 5, discard-and-redraw, per-leg budgets) is what made
+the failure visible and bounded; the seat is what fixed it.
+
 ## Self-prediction: prediction versus actual
 
 Smoke Signal, round 1. Teams submitted per-concept predictions with arithmetic before the formal scoring run. Ground truth came from the frozen instrument.
